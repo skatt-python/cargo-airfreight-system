@@ -14,14 +14,14 @@
             📋 Мои заявки на перевозку
             {% endif %}
         </h1>
-
+        
         {% if user.role == 'client' %}
         <a href="{{ url_for('create_order') }}" class="btn btn-primary">
             ➕ Создать новую заявку
         </a>
         {% endif %}
     </div>
-
+    
     {% if orders %}
     <div class="orders-table-container">
         <table class="orders-table">
@@ -66,11 +66,11 @@
                     </td>
                     <td class="order-date">{{ order['created_at'][:10] }}</td>
                     <td class="order-actions">
-                        <a href="{{ url_for('order_detail', order_id=order['id']) }}"
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}" 
                            class="btn btn-small btn-info">👁️ Просмотр</a>
-
+                        
                         {% if user.role == 'admin' and order['status'] == 'Новая' and not order['manager_id'] %}
-                        <a href="{{ url_for('order_detail', order_id=order['id']) }}#assign"
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}#assign" 
                            class="btn btn-small btn-success">👨‍💼 Назначить</a>
                         {% endif %}
                     </td>
@@ -79,7 +79,7 @@
             </tbody>
         </table>
     </div>
-
+    
     <div class="orders-summary">
         <div class="summary-card">
             <h3>📊 Статистика</h3>
@@ -99,7 +99,7 @@
             </div>
         </div>
     </div>
-
+    
     {% else %}
     <div class="empty-state">
         <div class="empty-icon">📭</div>

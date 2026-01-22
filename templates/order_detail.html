@@ -15,14 +15,14 @@
                 <span class="order-date">Создана: {{ order.created_at[:19] }}</span>
             </div>
         </div>
-
+        
         <div class="header-right">
             <a href="{{ url_for('my_orders') }}" class="btn btn-secondary">
                 ← Назад к списку
             </a>
         </div>
     </div>
-
+    
     <!-- Основная информация -->
     <div class="order-info-grid">
         <!-- Карточка маршрута -->
@@ -40,7 +40,7 @@
                 </div>
             </div>
         </div>
-
+        
         <!-- Карточка груза -->
         <div class="info-card">
             <h2>📦 Груз</h2>
@@ -59,7 +59,7 @@
                 </div>
             </div>
         </div>
-
+        
         <!-- Карточка участников -->
         <div class="info-card">
             <h2>👥 Участники</h2>
@@ -79,10 +79,10 @@
                     </span>
                 </div>
             </div>
-
+            
             <!-- Форма назначения менеджера (только для админов) -->
-            {% if user.role == 'admin' and not order.manager_id and order.status == 'Новая' %}
-            <div class="assign-manager-form" id="assign">
+            {% if user.role == 'admin' and not order.manager_id %}
+            <div class="assign-manager-form">
                 <h3>👨‍💼 Назначить менеджера</h3>
                 <form method="POST" action="{{ url_for('assign_manager', order_id=order.id) }}">
                     <div class="form-row">
@@ -97,44 +97,33 @@
                 </form>
             </div>
             {% endif %}
-        </div>
-
-        <!-- Карточка статуса -->
-        <div class="info-card">
-            <h2>📊 Статус заявки</h2>
-            <div class="status-timeline">
-                <div class="timeline-step {% if order.status == 'Новая' %}active{% endif %}">
-                    <div class="step-circle">1</div>
-                    <div class="step-info">
-                        <div class="step-title">Новая</div>
-                        <div class="step-date">{{ order.created_at[:10] }}</div>
+            
+            <!-- Форма изменения статуса (для менеджеров и админов) -->
+            {% if user.role in ['manager', 'admin'] and order.manager_id %}
+            <div class="update-status-form">
+                <h3>📊 Изменить статус</h3>
+                <form method="POST" action="{{ url_for('update_status', order_id=order.id) }}">
+                    <div class="form-row">
+                        <select name="status" class="form-select" required>
+                            <option value="">Выберите статус...</option>
+                            <option value="Новая" {% if order.status == 'Новая' %}selected{% endif %}>Новая</option>
+                            <option value="В работе" {% if order.status == 'В работе' %}selected{% endif %}>В работе</option>
+                            <option value="Согласование" {% if order.status == 'Согласование' %}selected{% endif %}>Согласование</option>
+                            <option value="Завершена" {% if order.status == 'Завершена' %}selected{% endif %}>Завершена</option>
+                            <option value="Отменена" {% if order.status == 'Отменена' %}selected{% endif %}>Отменена</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Обновить</button>
                     </div>
-                </div>
-
-                <div class="timeline-step {% if order.status == 'В работе' %}active{% endif %}">
-                    <div class="step-circle">2</div>
-                    <div class="step-info">
-                        <div class="step-title">В работе</div>
-                        {% if order.status == 'В работе' %}
-                        <div class="step-date">{{ order.updated_at[:10] }}</div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="timeline-step">
-                    <div class="step-circle">3</div>
-                    <div class="step-info">
-                        <div class="step-title">Завершена</div>
-                    </div>
-                </div>
+                </form>
             </div>
+            {% endif %}
         </div>
     </div>
-
+    
     <!-- Комментарии -->
     <div class="comments-section">
         <h2>💬 Комментарии</h2>
-
+        
         {% if comments %}
         <div class="comments-list">
             {% for comment in comments %}
@@ -165,12 +154,12 @@
             <p>Комментариев пока нет. Будьте первым!</p>
         </div>
         {% endif %}
-
+        
         <!-- Форма добавления комментария -->
         <div class="add-comment-form">
             <h3>Добавить комментарий</h3>
             <form method="POST" action="{{ url_for('add_comment', order_id=order.id) }}">
-                <textarea name="comment_text" class="form-textarea"
+                <textarea name="comment_text" class="form-textarea" 
                           rows="3" placeholder="Введите ваш комментарий..." required></textarea>
                 <button type="submit" class="btn btn-primary">Отправить комментарий</button>
             </form>

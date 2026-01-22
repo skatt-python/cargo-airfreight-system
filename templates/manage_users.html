@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Управление пользователями{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>👥 Управление пользователями</h1>
+    <p>Только для администраторов.</p>
+    
+    {% if user.role == 'admin' %}
+    <div class="users-list">
+        <h2>Все пользователи</h2>
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Имя</th>
+                    <th>Логин</th>
+                    <th>Роль</th>
+                    <th>Email</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.full_name }}</td>
+                    <td>{{ u.username }}</td>
+                    <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        <a href="{{ url_for('edit_user', user_id=u.id) }}" class="btn btn-small">✏️</a>
+                        {% if u.id != user.id %}
+                        <a href="{{ url_for('delete_user', user_id=u.id) }}" class="btn btn-small btn-danger" onclick="return confirm('Удалить пользователя?')">🗑️</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-error">
+        ❌ У вас нет доступа к этой странице
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Вернуться в личный кабинет</a>
+    {% endif %}
+</div>
+{% endblock %}

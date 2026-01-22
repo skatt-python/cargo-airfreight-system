@@ -1,399 +1,396 @@
-"""
-Главный файл веб-приложения Cargo System
-Система управления заявками на грузоперевозки
-"""
-
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
-from datetime import datetime
-import os
 
-# Создаем Flask приложение
 app = Flask(__name__)
-app.secret_key = 'cargo-system-secret-key-2024'  # Секретный ключ для безопасности
+app.secret_key = 'cargo-secret-key-2024'
 
-# Настройка системы авторизации
 login_manager = LoginManager()
 login_manager.init_app(app)
-login_manager.login_view = 'login'  # Куда перенаправлять неавторизованных
-login_manager.login_message = "Пожалуйста, войдите в систему для доступа к этой странице."
+login_manager.login_view = 'login'
 
-
-# Класс пользователя для системы авторизации
 class User(UserMixin):
-    """Класс пользователя для Flask-Login"""
-
     def __init__(self, id, username, role, full_name):
         self.id = id
         self.username = username
         self.role = role
         self.full_name = full_name
 
-
-# Функция загрузки пользователя по ID (нужна для Flask-Login)
 @login_manager.user_loader
 def load_user(user_id):
-    """Загружает пользователя из базы данных по ID"""
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('SELECT id, username, role, full_name FROM users WHERE id = ?', (user_id,))
-    user_data = cursor.fetchone()
+    user_data = conn.execute('SELECT id, username, role, full_name FROM users WHERE id = ?', (user_id,)).fetchone()
     conn.close()
-
     if user_data:
         return User(user_data[0], user_data[1], user_data[2], user_data[3])
     return None
 
-
 def get_db_connection():
-    """Создает и возвращает подключение к базе данных"""
     conn = sqlite3.connect('cargo.db')
-    conn.row_factory = sqlite3.Row  # Чтобы строки возвращались как словари
+    conn.row_factory = sqlite3.Row
     return conn
 
-
-# ==================== ОСНОВНЫЕ МАРШРУТЫ ====================
-
+# =============== ОСНОВНЫЕ МАРШРУТЫ ===============
 @app.route('/')
 def index():
-    """Главная страница - перенаправляет на логин или личный кабинет"""
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
     return redirect(url_for('login'))
 
-
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    """Страница входа в систему"""
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-
+    
     if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '').strip()
-
-        if not username or not password:
-            flash('Заполните все поля')
-            return render_template('login.html')
-
+        username = request.form['username']
+        password = request.form['password']
+        
         conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT * FROM users WHERE username = ?', (username,))
-        user_data = cursor.fetchone()
+        user_data = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
         conn.close()
-
+        
         if user_data and check_password_hash(user_data['password_hash'], password):
             user = User(user_data['id'], user_data['username'], user_data['role'], user_data['full_name'])
             login_user(user)
             flash(f'✅ Добро пожаловать, {user.full_name}!')
             return redirect(url_for('dashboard'))
-        else:
-            flash('❌ Неверное имя пользователя или пароль')
-
+        flash('❌ Неверные данные')
+    
     return render_template('login.html')
-
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    """Страница регистрации новых клиентов"""
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-
+    
     if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '').strip()
-        full_name = request.form.get('full_name', '').strip()
-        email = request.form.get('email', '').strip()
-
-        if not all([username, password, full_name, email]):
-            flash('Заполните все поля')
-            return render_template('register.html')
-
+        username = request.form['username']
+        password = request.form['password']
+        full_name = request.form['full_name']
+        email = request.form['email']
+        
         password_hash = generate_password_hash(password)
-
+        
         try:
             conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute('''
-                INSERT INTO users (username, password_hash, role, full_name, email)
-                VALUES (?, ?, ?, ?, ?)
-            ''', (username, password_hash, 'client', full_name, email))
+            conn.execute('INSERT INTO users (username, password_hash, role, full_name, email) VALUES (?, ?, ?, ?, ?)',
+                        (username, password_hash, 'client', full_name, email))
             conn.commit()
             conn.close()
-
-            flash('✅ Регистрация успешна! Теперь войдите в систему.')
+            flash('✅ Регистрация успешна!')
             return redirect(url_for('login'))
-        except sqlite3.IntegrityError:
-            flash('❌ Пользователь с таким именем уже существует')
-
+        except:
+            flash('❌ Ошибка регистрации')
+    
     return render_template('register.html')
-
 
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    """Личный кабинет пользователя"""
     return render_template('dashboard.html', user=current_user)
-
 
 @app.route('/logout')
 @login_required
 def logout():
-    """Выход из системы"""
     logout_user()
-    flash('✅ Вы успешно вышли из системы')
+    flash('✅ Вы вышли из системы')
     return redirect(url_for('login'))
 
-
-# ==================== УПРАВЛЕНИЕ ЗАЯВКАМИ ====================
-
+# =============== ЗАЯВКИ ===============
 @app.route('/create_order', methods=['GET', 'POST'])
 @login_required
 def create_order():
-    """Создание новой заявки на перевозку (только для клиентов)"""
     if current_user.role != 'client':
-        flash('❌ Только клиенты могут создавать заявки')
+        flash('❌ Только клиенты')
         return redirect(url_for('dashboard'))
-
+    
     if request.method == 'POST':
-        origin = request.form.get('origin', '').strip()
-        destination = request.form.get('destination', '').strip()
-        cargo_description = request.form.get('cargo_description', '').strip()
-        weight = request.form.get('weight', '0').strip()
-        dimensions = request.form.get('dimensions', '').strip()
-
-        if not all([origin, destination, cargo_description, weight, dimensions]):
-            flash('Заполните все поля')
-            return render_template('create_order.html')
-
-        try:
-            weight = float(weight)
-            if weight <= 0:
-                flash('Вес должен быть больше 0')
-                return render_template('create_order.html')
-        except ValueError:
-            flash('Введите корректный вес (число)')
-            return render_template('create_order.html')
-
+        origin = request.form['origin']
+        destination = request.form['destination']
+        cargo_description = request.form['cargo_description']
+        weight = float(request.form['weight'])
+        dimensions = request.form['dimensions']
+        
         conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO orders (client_id, origin, destination, cargo_description, weight, dimensions)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', (current_user.id, origin, destination, cargo_description, weight, dimensions))
+        conn.execute('INSERT INTO orders (client_id, origin, destination, cargo_description, weight, dimensions) VALUES (?, ?, ?, ?, ?, ?)',
+                    (current_user.id, origin, destination, cargo_description, weight, dimensions))
         conn.commit()
         conn.close()
-
-        flash('✅ Заявка успешно создана!')
+        flash('✅ Заявка создана!')
         return redirect(url_for('my_orders'))
-
+    
     return render_template('create_order.html')
-
 
 @app.route('/my_orders')
 @login_required
 def my_orders():
-    """Просмотр заявок пользователя"""
     conn = get_db_connection()
-    cursor = conn.cursor()
-
+    
     if current_user.role == 'client':
-        cursor.execute('''
-            SELECT o.*, u.full_name as manager_name 
-            FROM orders o 
+        orders = conn.execute('''
+            SELECT o.*, u.full_name as manager_name FROM orders o 
             LEFT JOIN users u ON o.manager_id = u.id 
-            WHERE o.client_id = ? 
-            ORDER BY o.created_at DESC
-        ''', (current_user.id,))
+            WHERE o.client_id = ? ORDER BY o.created_at DESC
+        ''', (current_user.id,)).fetchall()
     elif current_user.role == 'manager':
-        cursor.execute('''
-            SELECT o.*, c.full_name as client_name 
-            FROM orders o 
+        orders = conn.execute('''
+            SELECT o.*, c.full_name as client_name FROM orders o 
             JOIN users c ON o.client_id = c.id 
-            WHERE o.manager_id = ? 
-            ORDER BY o.created_at DESC
-        ''', (current_user.id,))
-    else:  # admin видит все заявки
-        cursor.execute('''
+            WHERE o.manager_id = ? ORDER BY o.created_at DESC
+        ''', (current_user.id,)).fetchall()
+    else:  # admin
+        orders = conn.execute('''
             SELECT o.*, c.full_name as client_name, m.full_name as manager_name 
-            FROM orders o 
-            JOIN users c ON o.client_id = c.id 
-            LEFT JOIN users m ON o.manager_id = m.id 
-            ORDER BY o.created_at DESC
-        ''')
-
-    orders = cursor.fetchall()
+            FROM orders o JOIN users c ON o.client_id = c.id 
+            LEFT JOIN users m ON o.manager_id = m.id ORDER BY o.created_at DESC
+        ''').fetchall()
+    
     conn.close()
-
     return render_template('orders.html', orders=orders, user=current_user)
-
 
 @app.route('/order/<int:order_id>')
 @login_required
 def order_detail(order_id):
-    """Детальная страница заявки"""
     conn = get_db_connection()
-    cursor = conn.cursor()
-
-    # Получаем заявку с именами пользователей
-    cursor.execute('''
-        SELECT o.*, 
-               c.full_name as client_name, 
-               m.full_name as manager_name
-        FROM orders o
-        LEFT JOIN users c ON o.client_id = c.id
-        LEFT JOIN users m ON o.manager_id = m.id
-        WHERE o.id = ?
-    ''', (order_id,))
-    order = cursor.fetchone()
-
+    
+    order = conn.execute('''
+        SELECT o.*, c.full_name as client_name, m.full_name as manager_name
+        FROM orders o LEFT JOIN users c ON o.client_id = c.id
+        LEFT JOIN users m ON o.manager_id = m.id WHERE o.id = ?
+    ''', (order_id,)).fetchone()
+    
     if not order:
         flash('❌ Заявка не найдена')
         return redirect(url_for('my_orders'))
-
-    # Проверяем права доступа
+    
+    # Проверка прав
     if current_user.role == 'client' and order['client_id'] != current_user.id:
-        flash('❌ У вас нет доступа к этой заявке')
+        flash('❌ Нет доступа')
         return redirect(url_for('my_orders'))
-
+    
     if current_user.role == 'manager' and order['manager_id'] != current_user.id:
-        flash('❌ У вас нет доступа к этой заявке')
+        flash('❌ Нет доступа')
         return redirect(url_for('my_orders'))
-
-    # Получаем менеджеров для назначения (только для админов)
+    
+    # Менеджеры для назначения
     managers = []
     if current_user.role == 'admin':
-        cursor.execute('SELECT id, full_name FROM users WHERE role = "manager" ORDER BY full_name')
-        managers = cursor.fetchall()
-
-    # Получаем комментарии к заявке
-    cursor.execute('''
-        SELECT oc.*, u.full_name as author_name
-        FROM order_comments oc
-        JOIN users u ON oc.author_id = u.id
-        WHERE oc.order_id = ?
+        managers = conn.execute('SELECT id, full_name FROM users WHERE role = "manager"').fetchall()
+    
+    # Комментарии
+    comments = conn.execute('''
+        SELECT oc.*, u.full_name as author_name FROM order_comments oc
+        JOIN users u ON oc.author_id = u.id WHERE oc.order_id = ?
         ORDER BY oc.created_at DESC
-    ''', (order_id,))
-    comments = cursor.fetchall()
-
+    ''', (order_id,)).fetchall()
+    
     conn.close()
+    
+    return render_template('order_detail.html', order=order, managers=managers, comments=comments)
 
-    return render_template('order_detail.html',
-                           order=order,
-                           managers=managers,
-                           comments=comments,
-                           user=current_user)
+# =============== НАЗНАЧЕНИЕ МЕНЕДЖЕРА ===============
+@app.route('/assign_manager/<int:order_id>', methods=['POST'])
+@login_required
+def assign_manager(order_id):
+    if current_user.role != 'admin':
+        flash('❌ Только админ')
+        return redirect(url_for('dashboard'))
+    
+    manager_id = request.form['manager_id']
+    
+    conn = get_db_connection()
+    
+    # Проверяем что это менеджер
+    manager = conn.execute('SELECT * FROM users WHERE id = ? AND role = "manager"', (manager_id,)).fetchone()
+    if not manager:
+        flash('❌ Не менеджер')
+        return redirect(url_for('order_detail', order_id=order_id))
+    
+    # Назначаем
+    conn.execute('UPDATE orders SET manager_id = ?, status = "В работе" WHERE id = ?', (manager_id, order_id))
+    conn.commit()
+    conn.close()
+    
+    flash(f'✅ Менеджер {manager["full_name"]} назначен!')
+    return redirect(url_for('order_detail', order_id=order_id))
 
+# =============== ИЗМЕНЕНИЕ СТАТУСА ===============
+@app.route('/update_status/<int:order_id>', methods=['POST'])
+@login_required
+def update_status(order_id):
+    if current_user.role not in ['manager', 'admin']:
+        flash('❌ Нет прав')
+        return redirect(url_for('dashboard'))
+    
+    new_status = request.form['status']
+    
+    conn = get_db_connection()
+    
+    # Проверяем права менеджера
+    if current_user.role == 'manager':
+        order = conn.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
+        if order['manager_id'] != current_user.id:
+            flash('❌ Не ваш заказ')
+            return redirect(url_for('order_detail', order_id=order_id))
+    
+    # Обновляем статус
+    conn.execute('UPDATE orders SET status = ? WHERE id = ?', (new_status, order_id))
+    conn.commit()
+    conn.close()
+    
+    flash(f'✅ Статус изменен на "{new_status}"')
+    return redirect(url_for('order_detail', order_id=order_id))
 
-# ==================== УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ ====================
+# =============== КОММЕНТАРИИ ===============
+@app.route('/add_comment/<int:order_id>', methods=['POST'])
+@login_required
+def add_comment(order_id):
+    comment_text = request.form['comment_text']
+    
+    if not comment_text.strip():
+        flash('❌ Пустой комментарий')
+        return redirect(url_for('order_detail', order_id=order_id))
+    
+    conn = get_db_connection()
+    
+    # Проверяем доступ
+    order = conn.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
+    if not order:
+        flash('❌ Заявка не найдена')
+        return redirect(url_for('my_orders'))
+    
+    if current_user.role == 'client' and order['client_id'] != current_user.id:
+        flash('❌ Нет доступа')
+        return redirect(url_for('my_orders'))
+    
+    if current_user.role == 'manager' and order['manager_id'] != current_user.id:
+        flash('❌ Нет доступа')
+        return redirect(url_for('my_orders'))
+    
+    # Добавляем комментарий
+    conn.execute('INSERT INTO order_comments (order_id, author_id, comment_text) VALUES (?, ?, ?)',
+                (order_id, current_user.id, comment_text))
+    conn.commit()
+    conn.close()
+    
+    flash('✅ Комментарий добавлен')
+    return redirect(url_for('order_detail', order_id=order_id))
 
+# =============== УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ ===============
 @app.route('/manage_users')
 @login_required
 def manage_users():
-    """Управление пользователями (только для администраторов)"""
     if current_user.role != 'admin':
-        flash('❌ Доступ запрещен! Только для администраторов.')
+        flash('❌ Только админ')
         return redirect(url_for('dashboard'))
-
+    
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM users ORDER BY role, username')
-    users = cursor.fetchall()
+    users = conn.execute('SELECT * FROM users ORDER BY role, username').fetchall()
     conn.close()
-
+    
     return render_template('manage_users.html', users=users, user=current_user)
-
 
 @app.route('/add_user', methods=['POST'])
 @login_required
 def add_user():
-    """Добавление нового пользователя администратором"""
     if current_user.role != 'admin':
-        flash('❌ Доступ запрещен!')
+        flash('❌ Только админ')
         return redirect(url_for('dashboard'))
-
-    username = request.form.get('username', '').strip()
-    password = request.form.get('password', '').strip()
-    full_name = request.form.get('full_name', '').strip()
-    email = request.form.get('email', '').strip()
-    role = request.form.get('role', 'client').strip()
-
-    if not all([username, password, full_name, email, role]):
-        flash('Заполните все поля')
-        return redirect(url_for('manage_users'))
-
+    
+    username = request.form['username']
+    password = request.form['password']
+    full_name = request.form['full_name']
+    email = request.form['email']
+    role = request.form['role']
+    
     password_hash = generate_password_hash(password)
-
+    
     try:
         conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO users (username, password_hash, role, full_name, email)
-            VALUES (?, ?, ?, ?, ?)
-        ''', (username, password_hash, role, full_name, email))
+        conn.execute('INSERT INTO users (username, password_hash, role, full_name, email) VALUES (?, ?, ?, ?, ?)',
+                    (username, password_hash, role, full_name, email))
         conn.commit()
         conn.close()
-
-        flash(f'✅ Пользователь {username} успешно добавлен как {role}!')
-    except sqlite3.IntegrityError:
-        flash('❌ Пользователь с таким логином уже существует')
-
+        flash(f'✅ Пользователь {username} добавлен')
+    except:
+        flash('❌ Ошибка добавления')
+    
     return redirect(url_for('manage_users'))
 
-
-@app.route('/assign_manager/<int:order_id>', methods=['POST'])
+@app.route('/edit_user/<int:user_id>', methods=['GET', 'POST'])
 @login_required
-def assign_manager(order_id):
-    """Назначение менеджера на заявку (только для администраторов)"""
+def edit_user(user_id):
     if current_user.role != 'admin':
-        flash('❌ Доступ запрещен!')
+        flash('❌ Только админ')
         return redirect(url_for('dashboard'))
-
-    manager_id = request.form.get('manager_id', '').strip()
-
-    if not manager_id:
-        flash('Выберите менеджера')
-        return redirect(url_for('order_detail', order_id=order_id))
-
+    
     conn = get_db_connection()
-    cursor = conn.cursor()
-
-    # Получаем имя менеджера для сообщения
-    cursor.execute('SELECT full_name FROM users WHERE id = ?', (manager_id,))
-    manager = cursor.fetchone()
-
-    # Назначаем менеджера и меняем статус
-    cursor.execute('''
-        UPDATE orders 
-        SET manager_id = ?, status = 'В работе', updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-    ''', (manager_id, order_id))
-
-    conn.commit()
+    
+    if request.method == 'POST':
+        full_name = request.form['full_name']
+        email = request.form['email']
+        role = request.form['role']
+        password = request.form.get('password', '')
+        
+        if password:
+            password_hash = generate_password_hash(password)
+            conn.execute('UPDATE users SET full_name = ?, email = ?, role = ?, password_hash = ? WHERE id = ?',
+                        (full_name, email, role, password_hash, user_id))
+        else:
+            conn.execute('UPDATE users SET full_name = ?, email = ?, role = ? WHERE id = ?',
+                        (full_name, email, role, user_id))
+        
+        conn.commit()
+        conn.close()
+        flash('✅ Данные обновлены')
+        return redirect(url_for('manage_users'))
+    
+    user = conn.execute('SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
     conn.close()
+    
+    if not user:
+        flash('❌ Пользователь не найден')
+        return redirect(url_for('manage_users'))
+    
+    return render_template('edit_user.html', user=user)
 
-    if manager:
-        flash(f'✅ Менеджер {manager["full_name"]} назначен на заявку!')
+@app.route('/delete_user/<int:user_id>')
+@login_required
+def delete_user(user_id):
+    if current_user.role != 'admin':
+        flash('❌ Только админ')
+        return redirect(url_for('dashboard'))
+    
+    if user_id == current_user.id:
+        flash('❌ Нельзя удалить себя')
+        return redirect(url_for('manage_users'))
+    
+    conn = get_db_connection()
+    
+    # Проверяем заявки
+    orders_count = conn.execute('SELECT COUNT(*) FROM orders WHERE client_id = ? OR manager_id = ?',
+                               (user_id, user_id)).fetchone()[0]
+    
+    if orders_count > 0:
+        flash('❌ У пользователя есть заявки')
+    else:
+        conn.execute('DELETE FROM users WHERE id = ?', (user_id,))
+        conn.commit()
+        flash('✅ Пользователь удален')
+    
+    conn.close()
+    return redirect(url_for('manage_users'))
 
-    return redirect(url_for('order_detail', order_id=order_id))
-
-
-# ==================== ЗАПУСК ПРИЛОЖЕНИЯ ====================
-
+# =============== ЗАПУСК ===============
 if __name__ == '__main__':
-    """Точка входа в приложение"""
     print("=" * 50)
-    print("🚀 CARGO SYSTEM - Система грузоперевозок")
+    print("🚀 CARGO SYSTEM запускается...")
+    print("Откройте: http://127.0.0.1:5000")
+    print("Тестовые аккаунты:")
+    print("👑 Админ: admin / 123456")
+    print("👨‍💼 Менеджер: manager1 / 123456")
+    print("👤 Клиент: client1 / 123456")
     print("=" * 50)
-    print("Сервер запускается...")
-    print("Откройте в браузере: http://127.0.0.1:5000")
-    print("\nТестовые аккаунты:")
-    print("👑 Администратор: admin / 123456")
-    print("👨‍💼 Менеджер 1: manager1 / 123456")
-    print("👤 Клиент 1: client1 / 123456")
-    print("=" * 50)
-
-    # Запускаем Flask сервер
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    app.run(debug=True)

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование пользователя{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>✏️ Редактирование пользователя</h1>
+    
+    {% if user.role == 'admin' %}
+    <div class="edit-user-form">
+        <form method="POST">
+            <div class="form-group">
+                <label>Полное имя:</label>
+                <input type="text" name="full_name" value="{{ user_data.full_name }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" name="email" value="{{ user_data.email }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Роль:</label>
+                <select name="role" required>
+                    <option value="client" {% if user_data.role == 'client' %}selected{% endif %}>Клиент</option>
+                    <option value="manager" {% if user_data.role == 'manager' %}selected{% endif %}>Менеджер</option>
+                    <option value="admin" {% if user_data.role == 'admin' %}selected{% endif %}>Администратор</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Новый пароль (оставьте пустым, если не меняете):</label>
+                <input type="password" name="password">
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a href="{{ url_for('manage_users') }}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="alert alert-error">
+        ❌ У вас нет доступа к этой странице
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Вернуться в личный кабинет</a>
+    {% endif %}
+</div>
+{% endblock %}

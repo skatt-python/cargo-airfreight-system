@@ -7,7 +7,7 @@
     <div class="welcome-card">
         <h1>👋 Добро пожаловать, {{ user.full_name }}!</h1>
         <p class="user-role">Ваша роль: <span class="role-badge role-{{ user.role }}">{{ user.role }}</span></p>
-
+        
         <div class="dashboard-stats">
             {% if user.role == 'admin' %}
             <div class="stat-card">
@@ -38,7 +38,7 @@
             {% endif %}
         </div>
     </div>
-
+    
     <div class="quick-actions">
         <h2>🚀 Быстрые действия</h2>
         <div class="actions-grid">
@@ -47,7 +47,7 @@
                 <h3>Мои заявки</h3>
                 <p>Просмотр и управление вашими заявками</p>
             </a>
-
+            
             {% if user.role == 'client' %}
             <a href="{{ url_for('create_order') }}" class="action-card">
                 <div class="action-icon">➕</div>
@@ -55,7 +55,7 @@
                 <p>Создать заявку на грузоперевозку</p>
             </a>
             {% endif %}
-
+            
             {% if user.role == 'admin' %}
             <a href="{{ url_for('manage_users') }}" class="action-card">
                 <div class="action-icon">👥</div>
@@ -63,7 +63,7 @@
                 <p>Управление пользователями системы</p>
             </a>
             {% endif %}
-
+            
             <a href="{{ url_for('logout') }}" class="action-card">
                 <div class="action-icon">🚪</div>
                 <h3>Выйти</h3>
@@ -71,7 +71,7 @@
             </a>
         </div>
     </div>
-
+    
     <div class="instructions">
         <h2>📖 Инструкция по работе</h2>
         <div class="instructions-grid">
@@ -86,7 +86,7 @@
                 </ol>
             </div>
             {% endif %}
-
+            
             {% if user.role == 'manager' %}
             <div class="instruction-card">
                 <h3>Для менеджеров:</h3>
@@ -98,7 +98,7 @@
                 </ol>
             </div>
             {% endif %}
-
+            
             {% if user.role == 'admin' %}
             <div class="instruction-card">
                 <h3>Для администраторов:</h3>
