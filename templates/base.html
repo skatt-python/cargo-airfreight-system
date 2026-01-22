@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cargo System - {% block title %}Грузоперевозки{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Шапка сайта -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('dashboard') }}" class="logo">🚚 CARGO SYSTEM</a>
+
+            {% if current_user.is_authenticated %}
+            <div class="nav-links">
+                <span class="user-info">👤 {{ current_user.full_name }} ({{ current_user.role }})</span>
+
+                {% if current_user.role == 'client' %}
+                <a href="{{ url_for('create_order') }}" class="nav-link">➕ Новая заявка</a>
+                {% endif %}
+
+                <a href="{{ url_for('my_orders') }}" class="nav-link">📋 Мои заявки</a>
+
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('manage_users') }}" class="nav-link">👥 Пользователи</a>
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}" class="nav-link logout">🚪 Выйти</a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Основное содержимое -->
+    <div class="container">
+        <!-- Сообщения (ошибки, успехи) -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert {% if '❌' in message %}alert-error{% else %}alert-success{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Контент страницы -->
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Подвал -->
+    <footer class="footer">
+        <div class="container">
+            <p>© 2024 Cargo System - Система управления грузоперевозками</p>
+            <p>Версия 1.0 | PyCharm + Flask + SQLite</p>
+        </div>
+    </footer>
+</body>
+</html>

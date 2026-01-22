@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Заявка #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="order-detail-container">
+    <!-- Шапка заявки -->
+    <div class="order-header">
+        <div class="header-left">
+            <h1>Заявка #{{ order.id }}</h1>
+            <div class="order-subtitle">
+                <span class="status-badge status-{{ order['status'].replace(' ', '-').lower() }}">
+                    {{ order.status }}
+                </span>
+                <span class="order-date">Создана: {{ order.created_at[:19] }}</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <a href="{{ url_for('my_orders') }}" class="btn btn-secondary">
+                ← Назад к списку
+            </a>
+        </div>
+    </div>
+
+    <!-- Основная информация -->
+    <div class="order-info-grid">
+        <!-- Карточка маршрута -->
+        <div class="info-card">
+            <h2>📍 Маршрут</h2>
+            <div class="route-display">
+                <div class="route-point">
+                    <div class="point-label">Откуда:</div>
+                    <div class="point-value">{{ order.origin }}</div>
+                </div>
+                <div class="route-arrow">↓</div>
+                <div class="route-point">
+                    <div class="point-label">Куда:</div>
+                    <div class="point-value">{{ order.destination }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Карточка груза -->
+        <div class="info-card">
+            <h2>📦 Груз</h2>
+            <div class="cargo-info">
+                <div class="info-row">
+                    <span class="info-label">Описание:</span>
+                    <span class="info-value">{{ order.cargo_description }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Вес:</span>
+                    <span class="info-value">{{ order.weight }} кг</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Габариты:</span>
+                    <span class="info-value">{{ order.dimensions }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Карточка участников -->
+        <div class="info-card">
+            <h2>👥 Участники</h2>
+            <div class="participants-info">
+                <div class="info-row">
+                    <span class="info-label">Клиент:</span>
+                    <span class="info-value">{{ order.client_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Менеджер:</span>
+                    <span class="info-value">
+                        {% if order.manager_name %}
+                        {{ order.manager_name }}
+                        {% else %}
+                        <span class="no-manager">❌ Не назначен</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Форма назначения менеджера (только для админов) -->
+            {% if user.role == 'admin' and not order.manager_id and order.status == 'Новая' %}
+            <div class="assign-manager-form" id="assign">
+                <h3>👨‍💼 Назначить менеджера</h3>
+                <form method="POST" action="{{ url_for('assign_manager', order_id=order.id) }}">
+                    <div class="form-row">
+                        <select name="manager_id" class="form-select" required>
+                            <option value="">Выберите менеджера...</option>
+                            {% for manager in managers %}
+                            <option value="{{ manager.id }}">{{ manager.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-success">Назначить</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Карточка статуса -->
+        <div class="info-card">
+            <h2>📊 Статус заявки</h2>
+            <div class="status-timeline">
+                <div class="timeline-step {% if order.status == 'Новая' %}active{% endif %}">
+                    <div class="step-circle">1</div>
+                    <div class="step-info">
+                        <div class="step-title">Новая</div>
+                        <div class="step-date">{{ order.created_at[:10] }}</div>
+                    </div>
+                </div>
+
+                <div class="timeline-step {% if order.status == 'В работе' %}active{% endif %}">
+                    <div class="step-circle">2</div>
+                    <div class="step-info">
+                        <div class="step-title">В работе</div>
+                        {% if order.status == 'В работе' %}
+                        <div class="step-date">{{ order.updated_at[:10] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="step-circle">3</div>
+                    <div class="step-info">
+                        <div class="step-title">Завершена</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Комментарии -->
+    <div class="comments-section">
+        <h2>💬 Комментарии</h2>
+
+        {% if comments %}
+        <div class="comments-list">
+            {% for comment in comments %}
+            <div class="comment-card">
+                <div class="comment-header">
+                    <div class="comment-author">
+                        <strong>{{ comment.author_name }}</strong>
+                        <span class="comment-role">
+                            {% if comment.author_id == order.client_id %}
+                            👤 Клиент
+                            {% elif comment.author_id == order.manager_id %}
+                            👨‍💼 Менеджер
+                            {% elif user.role == 'admin' %}
+                            👑 Администратор
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="comment-date">{{ comment.created_at[:19] }}</div>
+                </div>
+                <div class="comment-body">
+                    {{ comment.comment_text }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-comments">
+            <p>Комментариев пока нет. Будьте первым!</p>
+        </div>
+        {% endif %}
+
+        <!-- Форма добавления комментария -->
+        <div class="add-comment-form">
+            <h3>Добавить комментарий</h3>
+            <form method="POST" action="{{ url_for('add_comment', order_id=order.id) }}">
+                <textarea name="comment_text" class="form-textarea"
+                          rows="3" placeholder="Введите ваш комментарий..." required></textarea>
+                <button type="submit" class="btn btn-primary">Отправить комментарий</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

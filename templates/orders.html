@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заявки{% endblock %}
+
+{% block content %}
+<div class="orders-container">
+    <div class="page-header">
+        <h1>
+            {% if user.role == 'admin' %}
+            👑 Все заявки системы
+            {% elif user.role == 'manager' %}
+            👨‍💼 Заявки под моим управлением
+            {% else %}
+            📋 Мои заявки на перевозку
+            {% endif %}
+        </h1>
+
+        {% if user.role == 'client' %}
+        <a href="{{ url_for('create_order') }}" class="btn btn-primary">
+            ➕ Создать новую заявку
+        </a>
+        {% endif %}
+    </div>
+
+    {% if orders %}
+    <div class="orders-table-container">
+        <table class="orders-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Откуда → Куда</th>
+                    <th>Описание груза</th>
+                    <th>Вес</th>
+                    <th>Статус</th>
+                    <th>Менеджер</th>
+                    <th>Дата создания</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="order-id">#{{ order['id'] }}</td>
+                    <td class="order-route">
+                        <div class="route-from">{{ order['origin'] }}</div>
+                        <div class="route-arrow">→</div>
+                        <div class="route-to">{{ order['destination'] }}</div>
+                    </td>
+                    <td class="order-description">
+                        {{ order['cargo_description'][:50] }}{% if order['cargo_description']|length > 50 %}...{% endif %}
+                    </td>
+                    <td class="order-weight">{{ order['weight'] }} кг</td>
+                    <td class="order-status">
+                        <span class="status-badge status-{{ order['status'].replace(' ', '-').lower() }}">
+                            {{ order['status'] }}
+                        </span>
+                    </td>
+                    <td class="order-manager">
+                        {% if order['manager_name'] %}
+                        {{ order['manager_name'] }}
+                        {% elif user.role == 'admin' and order['status'] == 'Новая' %}
+                        <span class="no-manager">❌ Не назначен</span>
+                        {% else %}
+                        <span class="no-manager">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="order-date">{{ order['created_at'][:10] }}</td>
+                    <td class="order-actions">
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}"
+                           class="btn btn-small btn-info">👁️ Просмотр</a>
+
+                        {% if user.role == 'admin' and order['status'] == 'Новая' and not order['manager_id'] %}
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}#assign"
+                           class="btn btn-small btn-success">👨‍💼 Назначить</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="orders-summary">
+        <div class="summary-card">
+            <h3>📊 Статистика</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-label">Всего заявок:</span>
+                    <span class="stat-value">{{ orders|length }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Новых:</span>
+                    <span class="stat-value">{{ orders|selectattr('status', 'equalto', 'Новая')|list|length }}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">В работе:</span>
+                    <span class="stat-value">{{ orders|selectattr('status', 'equalto', 'В работе')|list|length }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h2>Заявок пока нет</h2>
+        <p>
+            {% if user.role == 'client' %}
+            У вас еще нет заявок на перевозку. Создайте первую заявку!
+            {% elif user.role == 'manager' %}
+            Вам пока не назначили заявки. Обратитесь к администратору.
+            {% else %}
+            В системе пока нет заявок.
+            {% endif %}
+        </p>
+        {% if user.role == 'client' %}
+        <a href="{{ url_for('create_order') }}" class="btn btn-primary">
+            ➕ Создать первую заявку
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

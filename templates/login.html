@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в систему{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">🔐 Вход в систему</h1>
+
+        <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+            <div class="form-group">
+                <label for="username" class="form-label">Имя пользователя:</label>
+                <input type="text" id="username" name="username" class="form-input"
+                       placeholder="Введите ваш логин" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Пароль:</label>
+                <input type="password" id="password" name="password" class="form-input"
+                       placeholder="Введите ваш пароль" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Войти в систему</button>
+        </form>
+
+        <div class="auth-links">
+            <p>Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться как клиент</a></p>
+        </div>
+
+        <!-- Тестовые аккаунты -->
+        <div class="test-accounts">
+            <h3>👨‍💼 Тестовые аккаунты:</h3>
+            <div class="accounts-grid">
+                <div class="account-card">
+                    <h4>👑 Администратор</h4>
+                    <p><strong>Логин:</strong> admin</p>
+                    <p><strong>Пароль:</strong> 123456</p>
+                </div>
+
+                <div class="account-card">
+                    <h4>👨‍💼 Менеджер</h4>
+                    <p><strong>Логин:</strong> manager1</p>
+                    <p><strong>Пароль:</strong> 123456</p>
+                </div>
+
+                <div class="account-card">
+                    <h4>👤 Клиент</h4>
+                    <p><strong>Логин:</strong> client1</p>
+                    <p><strong>Пароль:</strong> 123456</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

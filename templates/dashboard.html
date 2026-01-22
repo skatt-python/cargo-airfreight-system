@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="welcome-card">
+        <h1>👋 Добро пожаловать, {{ user.full_name }}!</h1>
+        <p class="user-role">Ваша роль: <span class="role-badge role-{{ user.role }}">{{ user.role }}</span></p>
+
+        <div class="dashboard-stats">
+            {% if user.role == 'admin' %}
+            <div class="stat-card">
+                <h3>👑 Администратор</h3>
+                <p>У вас есть полный доступ ко всем функциям системы</p>
+                <div class="stat-actions">
+                    <a href="{{ url_for('manage_users') }}" class="btn btn-primary">Управление пользователями</a>
+                    <a href="{{ url_for('my_orders') }}" class="btn btn-secondary">Все заявки</a>
+                </div>
+            </div>
+            {% elif user.role == 'manager' %}
+            <div class="stat-card">
+                <h3>👨‍💼 Менеджер</h3>
+                <p>Вы можете работать с назначенными заявками</p>
+                <div class="stat-actions">
+                    <a href="{{ url_for('my_orders') }}" class="btn btn-primary">Мои заявки</a>
+                </div>
+            </div>
+            {% else %}
+            <div class="stat-card">
+                <h3>👤 Клиент</h3>
+                <p>Создавайте и отслеживайте заявки на перевозку</p>
+                <div class="stat-actions">
+                    <a href="{{ url_for('create_order') }}" class="btn btn-primary">Создать заявку</a>
+                    <a href="{{ url_for('my_orders') }}" class="btn btn-secondary">Мои заявки</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h2>🚀 Быстрые действия</h2>
+        <div class="actions-grid">
+            <a href="{{ url_for('my_orders') }}" class="action-card">
+                <div class="action-icon">📋</div>
+                <h3>Мои заявки</h3>
+                <p>Просмотр и управление вашими заявками</p>
+            </a>
+
+            {% if user.role == 'client' %}
+            <a href="{{ url_for('create_order') }}" class="action-card">
+                <div class="action-icon">➕</div>
+                <h3>Новая заявка</h3>
+                <p>Создать заявку на грузоперевозку</p>
+            </a>
+            {% endif %}
+
+            {% if user.role == 'admin' %}
+            <a href="{{ url_for('manage_users') }}" class="action-card">
+                <div class="action-icon">👥</div>
+                <h3>Пользователи</h3>
+                <p>Управление пользователями системы</p>
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('logout') }}" class="action-card">
+                <div class="action-icon">🚪</div>
+                <h3>Выйти</h3>
+                <p>Завершить сеанс работы</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <h2>📖 Инструкция по работе</h2>
+        <div class="instructions-grid">
+            {% if user.role == 'client' %}
+            <div class="instruction-card">
+                <h3>Для клиентов:</h3>
+                <ol>
+                    <li>Создайте заявку на перевозку</li>
+                    <li>Отслеживайте статус заявки</li>
+                    <li>Получайте уведомления о назначении менеджера</li>
+                    <li>Следите за выполнением заявки</li>
+                </ol>
+            </div>
+            {% endif %}
+
+            {% if user.role == 'manager' %}
+            <div class="instruction-card">
+                <h3>Для менеджеров:</h3>
+                <ol>
+                    <li>Просматривайте назначенные заявки</li>
+                    <li>Обновляйте статусы заявок</li>
+                    <li>Добавляйте комментарии к заявкам</li>
+                    <li>Взаимодействуйте с клиентами</li>
+                </ol>
+            </div>
+            {% endif %}
+
+            {% if user.role == 'admin' %}
+            <div class="instruction-card">
+                <h3>Для администраторов:</h3>
+                <ol>
+                    <li>Управляйте пользователями системы</li>
+                    <li>Назначайте менеджеров на заявки</li>
+                    <li>Просматривайте все заявки</li>
+                    <li>Контролируйте работу системы</li>
+                </ol>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
