@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<div class="notifications-container">
+    <div class="page-header">
+        <h1>🔔 Уведомления</h1>
+        <p>Здесь отображаются все уведомления о изменениях в ваших заявках</p>
+    </div>
+
+    {% if notifications %}
+    <div class="notifications-list">
+        {% for notification in notifications %}
+        <div class="notification-card {% if not notification.is_read %}notification-unread{% endif %}">
+            <div class="notification-content">
+                <div class="notification-message">
+                    {{ notification.message }}
+                </div>
+                <div class="notification-meta">
+                    <span class="notification-date">
+                        📅 {{ notification.created_at[:19] }}
+                    </span>
+                    {% if notification.order_number %}
+                    <a href="{{ url_for('order_detail', order_id=notification.order_id) }}" 
+                       class="btn btn-small btn-info">
+                        👁️ Перейти к заявке
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="notifications-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+            ← Вернуться в личный кабинет
+        </a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <h2>Уведомлений нет</h2>
+        <p>У вас пока нет уведомлений. Все изменения в заявках будут отображаться здесь.</p>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+            ← Вернуться в личный кабинет
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

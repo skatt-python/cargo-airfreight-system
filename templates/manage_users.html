@@ -4,47 +4,117 @@
 
 {% block content %}
 <div class="container">
-    <h1>👥 Управление пользователями</h1>
-    <p>Только для администраторов.</p>
-    
-    {% if user.role == 'admin' %}
-    <div class="users-list">
-        <h2>Все пользователи</h2>
-        <table class="users-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Имя</th>
-                    <th>Логин</th>
-                    <th>Роль</th>
-                    <th>Email</th>
-                    <th>Действия</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for u in users %}
-                <tr>
-                    <td>{{ u.id }}</td>
-                    <td>{{ u.full_name }}</td>
-                    <td>{{ u.username }}</td>
-                    <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
-                    <td>{{ u.email }}</td>
-                    <td>
-                        <a href="{{ url_for('edit_user', user_id=u.id) }}" class="btn btn-small">✏️</a>
-                        {% if u.id != user.id %}
-                        <a href="{{ url_for('delete_user', user_id=u.id) }}" class="btn btn-small btn-danger" onclick="return confirm('Удалить пользователя?')">🗑️</a>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <h2>Управление пользователями</h2>
+
+    <!-- Форма добавления нового пользователя -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-user-plus"></i> Добавить нового пользователя</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('add_user') }}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" name="username" class="form-control"
+                               placeholder="Логин" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="password" name="password" class="form-control"
+                               placeholder="Пароль" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" name="full_name" class="form-control"
+                               placeholder="Полное имя" required>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="role" class="form-control" required>
+                            <option value="client">Клиент</option>
+                            <option value="manager">Менеджер</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Добавить
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-    {% else %}
-    <div class="alert alert-error">
-        ❌ У вас нет доступа к этой странице
+
+    <!-- Таблица пользователей -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-users"></i> Список пользователей</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Логин</th>
+                            <th>Имя</th>
+                            <th>Роль</th>
+                            <th>Email</th>
+                            <th>Телефон</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.full_name }}</td>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                <span class="badge bg-danger">Админ</span>
+                                {% elif user.role == 'manager' %}
+                                <span class="badge bg-warning">Менеджер</span>
+                                {% else %}
+                                <span class="badge bg-info">Клиент</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.phone or '—' }}</td>
+                            <td>{{ user.created_at[:16] }}</td>
+                            <td>
+                                <!-- Ссылка на редактирование -->
+                                <a href="{{ url_for('edit_user', user_id=user.id) }}"
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+
+                                <!-- Ссылка на удаление -->
+                                <a href="{{ url_for('delete_user', user_id=user.id) }}"
+                                   class="btn btn-sm btn-danger"
+                                   onclick="return confirm('Удалить пользователя {{ user.username }}?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Вернуться в личный кабинет</a>
-    {% endif %}
 </div>
+
+<style>
+    .badge {
+        font-size: 0.8em;
+        padding: 4px 8px;
+    }
+    .table th {
+        background-color: var(--light-gray);
+    }
+    .btn-sm {
+        padding: 2px 8px;
+        margin: 0 2px;
+    }
+</style>
 {% endblock %}

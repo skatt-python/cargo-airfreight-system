@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}Новая заявка{% endblock %}
+
+{% block content %}
+<div class="order-form-container">
+    <div class="form-header">
+        <h1>📦 Новая заявка на грузоперевозку</h1>
+        <p>Заполните форму для создания заявки. Все поля обязательны для заполнения.</p>
+    </div>
+
+    <div class="form-card">
+        <form method="POST" action="{{ url_for('create_order') }}" id="orderForm">
+            <!-- Основная информация о перевозке -->
+            <div class="form-section">
+                <h2>📍 Маршрут перевозки</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="origin" class="form-label">
+                            Пункт отправления *
+                            <span class="form-hint">Город, страна</span>
+                        </label>
+                        <input type="text" id="origin" name="origin" class="form-input"
+                               placeholder="Москва, Россия" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="destination" class="form-label">
+                            Пункт назначения *
+                            <span class="form-hint">Город, страна</span>
+                        </label>
+                        <input type="text" id="destination" name="destination" class="form-input"
+                               placeholder="Нью-Йорк, США" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Дополнительные услуги -->
+            <div class="form-section">
+                <h2>🚚 Дополнительные услуги</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="need_pickup" id="need_pickup">
+                            <span class="checkmark"></span>
+                            Забор груза с адреса отправителя
+                        </label>
+                        <small class="form-hint">Наш курьер заберет груз по указанному адресу</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="need_delivery" id="need_delivery">
+                            <span class="checkmark"></span>
+                            Доставка до двери получателя
+                        </label>
+                        <small class="form-hint">Доставим груз прямо по указанному адресу</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Характеристики груза -->
+            <div class="form-section">
+                <h2>📦 Характеристики груза</h2>
+                <div class="form-group">
+                    <label for="cargo_description" class="form-label">
+                        Описание груза *
+                        <span class="form-hint">Что перевозим, тип груза, особенности</span>
+                    </label>
+                    <textarea id="cargo_description" name="cargo_description" class="form-textarea"
+                              rows="4" placeholder="Электронное оборудование, медицинские приборы, хрупкий груз и т.д." required></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="weight" class="form-label">
+                            Вес груза (кг) *
+                            <span class="form-hint">Общий вес в килограммах</span>
+                        </label>
+                        <input type="number" id="weight" name="weight" class="form-input"
+                               step="0.01" min="0.1" placeholder="150.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dimensions" class="form-label">
+                            Габариты (Д×Ш×В) *
+                            <span class="form-hint">Например: 120×80×60 см</span>
+                        </label>
+                        <input type="text" id="dimensions" name="dimensions" class="form-input"
+                               placeholder="120×80×60 см" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Данные отправителя -->
+            <div class="form-section">
+                <h2>👤 Данные отправителя</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Тип отправителя:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="shipper_type" value="physical" checked onchange="toggleShipperForm()">
+                            <span class="radiomark"></span>
+                            Физическое лицо
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="shipper_type" value="legal" onchange="toggleShipperForm()">
+                            <span class="radiomark"></span>
+                            Юридическое лицо
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Форма для физического лица -->
+                <div id="shipper_physical_form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shipper_name" class="form-label">
+                                ФИО отправителя *
+                                <span class="form-hint">Полное имя</span>
+                            </label>
+                            <input type="text" id="shipper_name" name="shipper_name" class="form-input"
+                                   placeholder="Иванов Иван Иванович" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="shipper_phone" class="form-label">
+                                Телефон отправителя *
+                                <span class="form-hint">Для связи</span>
+                            </label>
+                            <input type="tel" id="shipper_phone" name="shipper_phone" class="form-input"
+                                   placeholder="+7 (999) 123-45-67" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="shipper_address" class="form-label">
+                            Адрес отправителя
+                            <span class="form-hint">Требуется, если нужен забор груза</span>
+                        </label>
+                        <input type="text" id="shipper_address" name="shipper_address" class="form-input"
+                               placeholder="г. Москва, ул. Ленина, д. 1, кв. 1">
+                    </div>
+                </div>
+
+                <!-- Форма для юридического лица -->
+                <div id="shipper_legal_form" style="display: none;">
+                    <div class="form-group">
+                        <label for="shipper_company" class="form-label">
+                            Название компании *
+                            <span class="form-hint">Полное наименование организации</span>
+                        </label>
+                        <input type="text" id="shipper_company" name="shipper_company" class="form-input"
+                               placeholder="ООО 'Ромашка'">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shipper_inn" class="form-label">
+                                ИНН *
+                                <span class="form-hint">10 или 12 цифр</span>
+                            </label>
+                            <input type="text" id="shipper_inn" name="shipper_inn" class="form-input"
+                                   placeholder="1234567890" pattern="\d{10}|\d{12}">
+                        </div>
+                        <div class="form-group">
+                            <label for="shipper_name_legal" class="form-label">
+                                Контактное лицо *
+                                <span class="form-hint">ФИО представителя</span>
+                            </label>
+                            <input type="text" id="shipper_name_legal" name="shipper_name" class="form-input"
+                                   placeholder="Иванов Иван Иванович">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shipper_phone_legal" class="form-label">
+                                Телефон *
+                                <span class="form-hint">Для связи</span>
+                            </label>
+                            <input type="tel" id="shipper_phone_legal" name="shipper_phone" class="form-input"
+                                   placeholder="+7 (999) 123-45-67">
+                        </div>
+                        <div class="form-group">
+                            <label for="shipper_address_legal" class="form-label">
+                                Адрес
+                                <span class="form-hint">Юридический адрес</span>
+                            </label>
+                            <input type="text" id="shipper_address_legal" name="shipper_address" class="form-input"
+                                   placeholder="г. Москва, ул. Ленина, д. 1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Данные получателя -->
+            <div class="form-section">
+                <h2>👤 Данные получателя</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Тип получателя:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="consignee_type" value="physical" checked onchange="toggleConsigneeForm()">
+                            <span class="radiomark"></span>
+                            Физическое лицо
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="consignee_type" value="legal" onchange="toggleConsigneeForm()">
+                            <span class="radiomark"></span>
+                            Юридическое лицо
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Форма для физического лица -->
+                <div id="consignee_physical_form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="consignee_name" class="form-label">
+                                ФИО получателя *
+                                <span class="form-hint">Полное имя</span>
+                            </label>
+                            <input type="text" id="consignee_name" name="consignee_name" class="form-input"
+                                   placeholder="Петров Петр Петрович" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="consignee_phone" class="form-label">
+                                Телефон получателя *
+                                <span class="form-hint">Для связи</span>
+                            </label>
+                            <input type="tel" id="consignee_phone" name="consignee_phone" class="form-input"
+                                   placeholder="+7 (999) 765-43-21" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="consignee_address" class="form-label">
+                            Адрес получателя
+                            <span class="form-hint">Требуется, если нужна доставка до двери</span>
+                        </label>
+                        <input type="text" id="consignee_address" name="consignee_address" class="form-input"
+                               placeholder="г. Нью-Йорк, ул. Центральная, д. 10, кв. 5">
+                    </div>
+                </div>
+
+                <!-- Форма для юридического лица -->
+                <div id="consignee_legal_form" style="display: none;">
+                    <div class="form-group">
+                        <label for="consignee_company" class="form-label">
+                            Название компании *
+                            <span class="form-hint">Полное наименование организации</span>
+                        </label>
+                        <input type="text" id="consignee_company" name="consignee_company" class="form-input"
+                               placeholder="ООО 'Василек'">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="consignee_inn" class="form-label">
+                                ИНН *
+                                <span class="form-hint">10 или 12 цифр</span>
+                            </label>
+                            <input type="text" id="consignee_inn" name="consignee_inn" class="form-input"
+                                   placeholder="0987654321" pattern="\d{10}|\d{12}">
+                        </div>
+                        <div class="form-group">
+                            <label for="consignee_name_legal" class="form-label">
+                                Контактное лицо *
+                                <span class="form-hint">ФИО представителя</span>
+                            </label>
+                            <input type="text" id="consignee_name_legal" name="consignee_name" class="form-input"
+                                   placeholder="Петров Петр Петрович">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="consignee_phone_legal" class="form-label">
+                                Телефон *
+                                <span class="form-hint">Для связи</span>
+                            </label>
+                            <input type="tel" id="consignee_phone_legal" name="consignee_phone" class="form-input"
+                                   placeholder="+7 (999) 765-43-21">
+                        </div>
+                        <div class="form-group">
+                            <label for="consignee_address_legal" class="form-label">
+                                Адрес
+                                <span class="form-hint">Юридический адрес</span>
+                            </label>
+                            <input type="text" id="consignee_address_legal" name="consignee_address" class="form-input"
+                                   placeholder="г. Нью-Йорк, ул. Центральная, д. 10">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="info-box">
+                    <p><strong>Что происходит после отправки заявки:</strong></p>
+                    <ol>
+                        <li>Заявка получает статус "Новая"</li>
+                        <li>Менеджер берет заявку в работу</li>
+                        <li>Менеджер рассчитывает стоимость и отправляет вам предложение</li>
+                        <li>Вы можете согласиться с ценой или отказаться</li>
+                        <li>После согласования цены заявка переходит в работу</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-large">
+                    📨 Отправить заявку
+                </button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleShipperForm() {
+    const isPhysical = document.querySelector('input[name="shipper_type"]:checked').value === 'physical';
+    document.getElementById('shipper_physical_form').style.display = isPhysical ? 'block' : 'none';
+    document.getElementById('shipper_legal_form').style.display = isPhysical ? 'none' : 'block';
+    
+    if (!isPhysical) {
+        // Копируем значения из физической формы в юридическую
+        document.getElementById('shipper_name_legal').value = document.getElementById('shipper_name').value;
+        document.getElementById('shipper_phone_legal').value = document.getElementById('shipper_phone').value;
+        document.getElementById('shipper_address_legal').value = document.getElementById('shipper_address').value;
+    } else {
+        // Копируем обратно
+        document.getElementById('shipper_name').value = document.getElementById('shipper_name_legal').value;
+        document.getElementById('shipper_phone').value = document.getElementById('shipper_phone_legal').value;
+        document.getElementById('shipper_address').value = document.getElementById('shipper_address_legal').value;
+    }
+}
+
+function toggleConsigneeForm() {
+    const isPhysical = document.querySelector('input[name="consignee_type"]:checked').value === 'physical';
+    document.getElementById('consignee_physical_form').style.display = isPhysical ? 'block' : 'none';
+    document.getElementById('consignee_legal_form').style.display = isPhysical ? 'none' : 'block';
+    
+    if (!isPhysical) {
+        // Копируем значения из физической формы в юридическую
+        document.getElementById('consignee_name_legal').value = document.getElementById('consignee_name').value;
+        document.getElementById('consignee_phone_legal').value = document.getElementById('consignee_phone').value;
+        document.getElementById('consignee_address_legal').value = document.getElementById('consignee_address').value;
+    } else {
+        // Копируем обратно
+        document.getElementById('consignee_name').value = document.getElementById('consignee_name_legal').value;
+        document.getElementById('consignee_phone').value = document.getElementById('consignee_phone_legal').value;
+        document.getElementById('consignee_address').value = document.getElementById('consignee_address_legal').value;
+    }
+}
+
+// Проверяем чекбоксы при отправке формы
+document.getElementById('orderForm').addEventListener('submit', function(e) {
+    const needPickup = document.getElementById('need_pickup').checked;
+    const needDelivery = document.getElementById('need_delivery').checked;
+    const shipperAddress = document.querySelector('[name="shipper_address"]').value;
+    const consigneeAddress = document.querySelector('[name="consignee_address"]').value;
+    
+    if (needPickup && !shipperAddress.trim()) {
+        e.preventDefault();
+        alert('Для забора груза с адреса необходимо указать адрес отправителя');
+        return false;
+    }
+    
+    if (needDelivery && !consigneeAddress.trim()) {
+        e.preventDefault();
+        alert('Для доставки до двери необходимо указать адрес получателя');
+        return false;
+    }
+    
+    return true;
+});
+</script>
+{% endblock %}

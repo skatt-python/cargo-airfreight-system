@@ -14,14 +14,13 @@
             📋 Мои заявки на перевозку
             {% endif %}
         </h1>
-        
         {% if user.role == 'client' %}
         <a href="{{ url_for('create_order') }}" class="btn btn-primary">
             ➕ Создать новую заявку
         </a>
         {% endif %}
     </div>
-    
+
     {% if orders %}
     <div class="orders-table-container">
         <table class="orders-table">
@@ -32,6 +31,7 @@
                     <th>Описание груза</th>
                     <th>Вес</th>
                     <th>Статус</th>
+                    <th>Цена</th>
                     <th>Менеджер</th>
                     <th>Дата создания</th>
                     <th>Действия</th>
@@ -45,6 +45,12 @@
                         <div class="route-from">{{ order['origin'] }}</div>
                         <div class="route-arrow">→</div>
                         <div class="route-to">{{ order['destination'] }}</div>
+                        {% if order['need_pickup'] %}
+                        <div class="service-badge-small">🚚</div>
+                        {% endif %}
+                        {% if order['need_delivery'] %}
+                        <div class="service-badge-small">🚛</div>
+                        {% endif %}
                     </td>
                     <td class="order-description">
                         {{ order['cargo_description'][:50] }}{% if order['cargo_description']|length > 50 %}...{% endif %}
@@ -54,6 +60,15 @@
                         <span class="status-badge status-{{ order['status'].replace(' ', '-').lower() }}">
                             {{ order['status'] }}
                         </span>
+                    </td>
+                    <td class="order-price">
+                        {% if order['price'] %}
+                        {{ order['price'] }} руб.
+                        {% elif order['status'] == 'Согласование' %}
+                        <span style="color: #ffc107;">⏳ Ожидает ответа</span>
+                        {% else %}
+                        —
+                        {% endif %}
                     </td>
                     <td class="order-manager">
                         {% if order['manager_name'] %}
@@ -66,12 +81,18 @@
                     </td>
                     <td class="order-date">{{ order['created_at'][:10] }}</td>
                     <td class="order-actions">
-                        <a href="{{ url_for('order_detail', order_id=order['id']) }}" 
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}"
                            class="btn btn-small btn-info">👁️ Просмотр</a>
                         
                         {% if user.role == 'admin' and order['status'] == 'Новая' and not order['manager_id'] %}
-                        <a href="{{ url_for('order_detail', order_id=order['id']) }}#assign" 
+                        <a href="{{ url_for('order_detail', order_id=order['id']) }}#assign"
                            class="btn btn-small btn-success">👨‍💼 Назначить</a>
+                        {% endif %}
+                        
+                        {% if user.role == 'manager' and order['status'] == 'Новая' and not order['manager_id'] %}
+                        <a href="{{ url_for('take_order', order_id=order['id']) }}"
+                           class="btn btn-small btn-success"
+                           onclick="return confirm('Взять заявку в работу?')">✅ Беру в работу</a>
                         {% endif %}
                     </td>
                 </tr>
@@ -79,7 +100,7 @@
             </tbody>
         </table>
     </div>
-    
+
     <div class="orders-summary">
         <div class="summary-card">
             <h3>📊 Статистика</h3>
@@ -96,10 +117,13 @@
                     <span class="stat-label">В работе:</span>
                     <span class="stat-value">{{ orders|selectattr('status', 'equalto', 'В работе')|list|length }}</span>
                 </div>
+                <div class="stat-item">
+                    <span class="stat-label">На согласовании:</span>
+                    <span class="stat-value">{{ orders|selectattr('status', 'equalto', 'Согласование')|list|length }}</span>
+                </div>
             </div>
         </div>
     </div>
-    
     {% else %}
     <div class="empty-state">
         <div class="empty-icon">📭</div>

@@ -3,58 +3,170 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cargo System - {% block title %}Грузоперевозки{% endblock %}</title>
+    <title>{% block title %}Cargo System{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-    <!-- Шапка сайта -->
+    {% if current_user.is_authenticated %}
     <nav class="navbar">
-        <div class="nav-container">
-            <a href="{{ url_for('dashboard') }}" class="logo">🚚 CARGO SYSTEM</a>
+        <div class="navbar-container">
+            <a href="{{ url_for('dashboard') }}" class="navbar-brand">
+                <span class="navbar-logo">✈️</span>
+                <span>Cargo System</span>
+            </a>
 
-            {% if current_user.is_authenticated %}
-            <div class="nav-links">
-                <span class="user-info">👤 {{ current_user.full_name }} ({{ current_user.role }})</span>
-
+            <ul class="navbar-nav">
                 {% if current_user.role == 'client' %}
-                <a href="{{ url_for('create_order') }}" class="nav-link">➕ Новая заявка</a>
+                <li class="nav-item">
+                    <a href="{{ url_for('create_order') }}" class="nav-link" title="Создать новую заявку">
+                        <i class="fas fa-plus"></i>
+                        <span>Создать заявку</span>
+                    </a>
+                </li>
                 {% endif %}
 
-                <a href="{{ url_for('my_orders') }}" class="nav-link">📋 Мои заявки</a>
+                {% if current_user.role == 'manager' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('new_orders') }}" class="nav-link" title="Новые заявки для работы">
+                        <i class="fas fa-inbox"></i>
+                        <span>Новые заявки</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="nav-item">
+                    <a href="{{ url_for('my_orders') }}" class="nav-link" title="Мои заявки">
+                        <i class="fas fa-list"></i>
+                        <span>Мои заявки</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ url_for('archive') }}" class="nav-link" title="Архив заявок">
+                        <i class="fas fa-archive"></i>
+                        <span>Архив</span>
+                    </a>
+                </li>
 
                 {% if current_user.role == 'admin' %}
-                <a href="{{ url_for('manage_users') }}" class="nav-link">👥 Пользователи</a>
+                <li class="nav-item">
+                    <a href="{{ url_for('manage_users') }}" class="nav-link" title="Управление пользователями">
+                        <i class="fas fa-users"></i>
+                        <span>Пользователи</span>
+                    </a>
+                </li>
                 {% endif %}
 
-                <a href="{{ url_for('logout') }}" class="nav-link logout">🚪 Выйти</a>
-            </div>
-            {% endif %}
+                <li class="nav-item">
+                    <a href="{{ url_for('notifications') }}" class="nav-link" title="Уведомления">
+                        <i class="fas fa-bell"></i>
+                        <span>Уведомления</span>
+                        {% set unread_count = get_unread_notifications_count(current_user.id) %}
+                        {% if unread_count > 0 %}
+                        <span class="badge badge-danger">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="user-avatar">
+                            {{ current_user.full_name[0] }}
+                        </div>
+                        <div class="d-flex flex-column">
+                            <small style="font-weight: 500;">{{ current_user.full_name }}</small>
+                            <small style="color: var(--dark-gray);">{{ current_user.role|capitalize }}</small>
+                        </div>
+                    </div>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline" title="Выйти из системы">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                </li>
+            </ul>
         </div>
     </nav>
+    {% endif %}
 
-    <!-- Основное содержимое -->
-    <div class="container">
-        <!-- Сообщения (ошибки, успехи) -->
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                {% for message in messages %}
-                <div class="alert {% if '❌' in message %}alert-error{% else %}alert-success{% endif %}">
-                    {{ message }}
+    <!-- Flash сообщения -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <div class="d-flex align-items-center">
+                    <i class="fas
+                        {% if category == 'success' %}fa-check-circle
+                        {% elif category == 'error' or category == 'danger' %}fa-exclamation-circle
+                        {% elif category == 'warning' %}fa-exclamation-triangle
+                        {% else %}fa-info-circle{% endif %} mr-2">
+                    </i>
+                    <span>{{ message }}</span>
                 </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <!-- Контент страницы -->
-        {% block content %}{% endblock %}
-    </div>
-
-    <!-- Подвал -->
-    <footer class="footer">
-        <div class="container">
-            <p>© 2024 Cargo System - Система управления грузоперевозками</p>
-            <p>Версия 1.0 | PyCharm + Flask + SQLite</p>
+                <button class="alert-close" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            {% endfor %}
         </div>
-    </footer>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Основной контент -->
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+    // Автоматическое скрытие flash сообщений
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                setTimeout(() => {
+                    if (alert.parentElement) {
+                        alert.remove();
+                    }
+                }, 300);
+            });
+        }, 5000);
+
+        // Подсказки при наведении
+        const elementsWithTitle = document.querySelectorAll('[title]');
+        elementsWithTitle.forEach(element => {
+            element.addEventListener('mouseenter', function(e) {
+                const title = this.getAttribute('title');
+                if (title) {
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    tooltip.textContent = title;
+                    tooltip.style.position = 'absolute';
+                    tooltip.style.background = 'var(--text-dark)';
+                    tooltip.style.color = 'var(--white)';
+                    tooltip.style.padding = '6px 12px';
+                    tooltip.style.borderRadius = '4px';
+                    tooltip.style.fontSize = '12px';
+                    tooltip.style.zIndex = '1000';
+                    tooltip.style.top = (e.clientY + 10) + 'px';
+                    tooltip.style.left = (e.clientX + 10) + 'px';
+                    document.body.appendChild(tooltip);
+
+                    this.tooltip = tooltip;
+                }
+            });
+
+            element.addEventListener('mouseleave', function() {
+                if (this.tooltip) {
+                    this.tooltip.remove();
+                    this.tooltip = null;
+                }
+            });
+        });
+    });
+    </script>
 </body>
 </html>

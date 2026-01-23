@@ -3,52 +3,86 @@
 {% block title %}Вход в систему{% endblock %}
 
 {% block content %}
-<div class="auth-container">
-    <div class="auth-card">
-        <h1 class="auth-title">🔐 Вход в систему</h1>
-
-        <form method="POST" action="{{ url_for('login') }}" class="auth-form">
-            <div class="form-group">
-                <label for="username" class="form-label">Имя пользователя:</label>
-                <input type="text" id="username" name="username" class="form-input"
-                       placeholder="Введите ваш логин" required>
+<div class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">
+                    🚚
+                </div>
+                <h2>Вход в систему</h2>
+                <p>Cargo System - Управление грузоперевозками</p>
             </div>
 
-            <div class="form-group">
-                <label for="password" class="form-label">Пароль:</label>
-                <input type="password" id="password" name="password" class="form-input"
-                       placeholder="Введите ваш пароль" required>
+            <div class="login-body">
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="form-group">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user"></i> Имя пользователя
+                        </label>
+                        <input type="text"
+                               id="username"
+                               name="username"
+                               class="form-control"
+                               placeholder="Введите логин"
+                               required
+                               autofocus>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-key"></i> Пароль
+                        </label>
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control"
+                               placeholder="Введите пароль"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary w-100" title="Войти в систему">
+                            <i class="fas fa-sign-in-alt"></i> Войти в систему
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mb-3">
+                    <a href="{{ url_for('register') }}" class="btn btn-outline w-100" title="Создать новый аккаунт">
+                        <i class="fas fa-user-plus"></i> Зарегистрироваться как клиент
+                    </a>
+                </div>
+
+                <div class="test-accounts">
+                    <h4><i class="fas fa-vial"></i> Тестовые аккаунты</h4>
+
+                    <div class="test-account"
+                         onclick="document.getElementById('username').value='admin'; document.getElementById('password').value='123456';"
+                         title="Нажмите, чтобы заполнить данные">
+                        <span>Администратор</span>
+                        <small>admin / 123456</small>
+                    </div>
+
+                    <div class="test-account"
+                         onclick="document.getElementById('username').value='manager1'; document.getElementById('password').value='123456';"
+                         title="Нажмите, чтобы заполнить данные">
+                        <span>Менеджер</span>
+                        <small>manager1 / 123456</small>
+                    </div>
+
+                    <div class="test-account"
+                         onclick="document.getElementById('username').value='client1'; document.getElementById('password').value='123456';"
+                         title="Нажмите, чтобы заполнить данные">
+                        <span>Клиент</span>
+                        <small>client1 / 123456</small>
+                    </div>
+                </div>
             </div>
-
-            <button type="submit" class="btn btn-primary btn-block">Войти в систему</button>
-        </form>
-
-        <div class="auth-links">
-            <p>Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться как клиент</a></p>
         </div>
 
-        <!-- Тестовые аккаунты -->
-        <div class="test-accounts">
-            <h3>👨‍💼 Тестовые аккаунты:</h3>
-            <div class="accounts-grid">
-                <div class="account-card">
-                    <h4>👑 Администратор</h4>
-                    <p><strong>Логин:</strong> admin</p>
-                    <p><strong>Пароль:</strong> 123456</p>
-                </div>
-
-                <div class="account-card">
-                    <h4>👨‍💼 Менеджер</h4>
-                    <p><strong>Логин:</strong> manager1</p>
-                    <p><strong>Пароль:</strong> 123456</p>
-                </div>
-
-                <div class="account-card">
-                    <h4>👤 Клиент</h4>
-                    <p><strong>Логин:</strong> client1</p>
-                    <p><strong>Пароль:</strong> 123456</p>
-                </div>
-            </div>
+        <div class="text-center mt-4">
+            <p style="color: var(--dark-gray);">© 2024 Cargo System. Все права защищены.</p>
         </div>
     </div>
 </div>

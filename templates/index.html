@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="login-wrapper">
+            <!-- Левая часть с приветствием -->
+            <div class="welcome-section">
+                <div class="logo">
+                    <i class="fas fa-lock"></i>
+                    <h1>SecureAccess</h1>
+                </div>
+                <h2>Добро пожаловать!</h2>
+                <p>Войдите в свою учетную запись для доступа к системе</p>
+                <div class="features">
+                    <div class="feature">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Безопасный вход</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-bolt"></i>
+                        <span>Высокая скорость</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-headset"></i>
+                        <span>Поддержка 24/7</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая часть с формой -->
+            <div class="form-section">
+                <div class="form-container">
+                    <div class="form-header">
+                        <h2>Вход в систему</h2>
+                        <p>Введите ваши учетные данные</p>
+                    </div>
+
+                    <form id="loginForm">
+                        <div class="input-group">
+                            <label for="username">
+                                <i class="fas fa-user"></i> Имя пользователя
+                            </label>
+                            <input
+                                type="text"
+                                id="username"
+                                placeholder="Введите ваш логин"
+                                required
+                            >
+                        </div>
+
+                        <div class="input-group">
+                            <label for="password">
+                                <i class="fas fa-key"></i> Пароль
+                            </label>
+                            <input
+                                type="password"
+                                id="password"
+                                placeholder="Введите ваш пароль"
+                                required
+                            >
+                            <button type="button" class="show-password" id="showPassword">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+
+                        <div class="remember-forgot">
+                            <label class="remember-me">
+                                <input type="checkbox" id="remember">
+                                <span>Запомнить меня</span>
+                            </label>
+                            <a href="#" class="forgot-password">Забыли пароль?</a>
+                        </div>
+
+                        <button type="submit" class="login-btn">
+                            <i class="fas fa-sign-in-alt"></i>
+                            Войти в систему
+                        </button>
+
+                        <div class="divider">
+                            <span>или</span>
+                        </div>
+
+                        <button type="button" class="register-btn">
+                            <i class="fas fa-user-plus"></i>
+                            Зарегистрироваться как клиент
+                        </button>
+                    </form>
+
+                    <!-- Блок с тестовыми аккаунтами -->
+                    <div class="test-accounts">
+                        <h3><i class="fas fa-vial"></i> Тестовые аккаунты</h3>
+                        <div class="accounts-list">
+                            <div class="account-card" data-username="admin" data-password="123456">
+                                <div class="account-icon admin">
+                                    <i class="fas fa-crown"></i>
+                                </div>
+                                <div class="account-info">
+                                    <h4>Администратор</h4>
+                                    <p>Логин: <span>admin</span></p>
+                                    <p>Пароль: <span>123456</span></p>
+                                </div>
+                                <button class="use-account-btn">
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+
+                            <div class="account-card" data-username="manager1" data-password="123456">
+                                <div class="account-icon manager">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <div class="account-info">
+                                    <h4>Менеджер</h4>
+                                    <p>Логин: <span>manager1</span></p>
+                                    <p>Пароль: <span>123456</span></p>
+                                </div>
+                                <button class="use-account-btn">
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+
+                            <div class="account-card" data-username="client1" data-password="123456">
+                                <div class="account-icon client">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="account-info">
+                                    <h4>Клиент</h4>
+                                    <p>Логин: <span>client1</span></p>
+                                    <p>Пароль: <span>123456</span></p>
+                                </div>
+                                <button class="use-account-btn">
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="footer">
+                        <p>&copy; 2024 SecureAccess System. Все права защищены.</p>
+                        <a href="#" class="help-link">
+                            <i class="fas fa-question-circle"></i> Нужна помощь?
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
